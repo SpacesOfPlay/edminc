@@ -739,13 +739,13 @@ private void mac_register_classes() {
 }
 
 // Application icon (Dock, Cmd+Tab) from the embedded app logo
-// (lib/icon_edmc.mc): the favicon rendered at 256, box-downsampled into
-// the macOS icon grid and premultiplied. The favicon is full-bleed; a
+// (lib/icon_edmc.mc): the logo rendered at 256, box-downsampled into
+// the macOS icon grid and premultiplied. The logo is full-bleed; a
 // Mac icon is not: on the 1024 grid the rounded square is 824 wide,
 // inset 100 on each side, with corners of radius 185.4, and an icon
 // that fills its canvas sits visibly larger than every other one in
 // the Dock. So the logo is drawn at that inset and its corners are
-// cut to that radius (the favicon's own are tighter).
+// cut to that radius.
 private const i32 MAC_ICON_PX = 256;
 private const i32 MAC_ICON_GRID = 1024;
 private const i32 MAC_ICON_INSET = 100;      // on the 1024 grid, each side

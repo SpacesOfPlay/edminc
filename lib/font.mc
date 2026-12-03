@@ -658,8 +658,8 @@ private bool font_icon_mc(GlyphRaster* out) {
 // The app logo (lib/icon_edmc.mc), a straight-RGBA color glyph sized to
 // the cap height so it sits in the caption's line box. icon_edmc_rgba
 // hands back the nearest embedded size (never smaller); this box-averages
-// it down to the exact height. The favicon's colors are straight over
-// transparent, so averaging leaves no halo.
+// it down to the exact height. The logo is opaque, so averaging leaves
+// no halo.
 private const i32 ICON_EDMC_MAX = 128;
 private bool font_icon_edmc(GlyphRaster* out) {
     i32 s = font_ascent;

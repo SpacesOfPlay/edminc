@@ -252,10 +252,11 @@ are fine. It uses the same keys and colour names as VS Code:
 The built-in themes are Dark Modern (the default), Dark+, Light+, Light
 Modern, Abyss, Ayu Dark, Ayu Light, Ayu Mirage, Cobalt2, Dracula,
 Kimbie Dark, Monokai, Monokai Dimmed, Night Owl, Night Owl Light, Nord,
-One Dark Pro, Quiet Light, Red, Solarized Dark, Solarized Light, Tokyo
-Night, Tokyo Night Light and Tomorrow Night Blue. They are adapted from
-the original themes, whose authors are credited in THIRD_PARTY.md;
-edminc is not affiliated with or endorsed by them. "Preferences: Color
+One Dark Pro, Paper, Quiet Light, Red, Solarized Dark, Solarized Light,
+Tokyo Night, Tokyo Night Light and Tomorrow Night Blue. Paper is edminc's
+own, in the colours of minc.dev. The others are adapted from the original
+themes, whose authors are credited in THIRD_PARTY.md; edminc is not
+affiliated with or endorsed by them. "Preferences: Color
 Theme" in the command palette lists
 them and shows each one as you move through the list. `Enter` keeps the
 theme and writes it into the file; `Esc` goes back to the one you had.

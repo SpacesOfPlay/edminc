@@ -13,7 +13,8 @@
 // editor.tokenColorCustomizations. The built-in themes' values come from
 // theme files in the reference's format, its own and others (MIT, see
 // THIRD_PARTY.md); a color a theme leaves out takes the reference's
-// default for a dark or a light theme.
+// default for a dark or a light theme. Paper is edminc's own, in the
+// colors of minc.dev.
 
 u32 C_BG = 0xFF1E1E1E;               // #1E1E1E the editor and the window clear
 u32 C_FG = 0xFFD4D4D4;               // #D4D4D4 text with no token class
@@ -124,10 +125,10 @@ private str[THEME_SLOTS] theme_ids = {
     "markdownLists",
 };
 
-const i32 THEME_COUNT = 24;
+const i32 THEME_COUNT = 25;
 
 private str[THEME_COUNT] theme_names = {
-    "Dark+", "Dark Modern", "Light+", "Light Modern", "Abyss", "Ayu Dark", "Ayu Light", "Ayu Mirage", "Cobalt2", "Dracula", "Kimbie Dark", "Monokai", "Monokai Dimmed", "Night Owl", "Night Owl Light", "Nord", "One Dark Pro", "Quiet Light", "Red", "Solarized Dark", "Solarized Light", "Tokyo Night", "Tokyo Night Light", "Tomorrow Night Blue",
+    "Dark+", "Dark Modern", "Light+", "Light Modern", "Abyss", "Ayu Dark", "Ayu Light", "Ayu Mirage", "Cobalt2", "Dracula", "Kimbie Dark", "Monokai", "Monokai Dimmed", "Night Owl", "Night Owl Light", "Nord", "One Dark Pro", "Paper", "Quiet Light", "Red", "Solarized Dark", "Solarized Light", "Tokyo Night", "Tokyo Night Light", "Tomorrow Night Blue",
 };
 
 // Dark+
@@ -419,8 +420,28 @@ private u32[THEME_SLOTS] theme_table_16 = {
     0xFF669AD1, 0xFF8E847F, 0xFFDD78C6, 0xFF7BC0E5,
 };
 
-// Quiet Light (quietlight-color-theme.json)
+// Paper: edminc's own, the colors of minc.dev and its playground. No
+// text color has a channel of the background's value, which the text
+// blend skips (lib/gpu_*.mc); the terminal is the playground's dark
+// screen.
 private u32[THEME_SLOTS] theme_table_17 = {
+    0xFFF9FCFD, 0xFF191B1C, 0xFF50565A, 0xFF191B1C, 0xFFA1E3F7, 0xFF191B1C,
+    0xFFE5D2CC, 0x800FB9F2, 0xFF9E3F1E, 0x5550565A, 0xFFE7EEF1, 0xFF191B1C,
+    0xFFE7EEF1, 0xFFF9FCFD, 0xFFCED8DD, 0xFFCED8DD, 0xFFE7EEF1, 0xFF50565A,
+    0xFFF9FCFD, 0xFF9E3F1E, 0xFF191B1C, 0xFF50565A, 0xFFA1E3F7, 0xFFCED8DD,
+    0xFF9E3F1E, 0xFF6DD4F6, 0xFFF9FCFD, 0xFF191B1C, 0xFF1F2BD6, 0xFF0084B0,
+    0xFFBF522B, 0xFF50565A, 0xFFBF522B, 0xFF0FB9F2, 0xFF1F2BD6, 0xFFEEE5E2,
+    0xFFDADFF8, 0xFFE7EEF1, 0xFFCED8DD, 0xFF00658A, 0xFF9E3F1E, 0xFF9E3F1E,
+    0xFF1A24B3, 0xFF1F2BD6, 0xFF000000, 0xFF0000CC, 0xFF069A4E, 0xFF00A0C4,
+    0xFFA46534, 0xFF7B5075, 0xFF9A9806, 0xFFCFD7D3, 0xFF535755, 0xFF2929EF,
+    0xFF34E28A, 0xFF4FE9FC, 0xFFCF9F72, 0xFFA87FAD, 0xFFE2E234, 0xFFECEEEE,
+    0xFFDCE5E9, 0xFF181514, 0xFFFFFFFF, 0xFFDCE5E9, 0xFF733F2B, 0xFF191B1C,
+    0xFF9E3F1E, 0xFF9E3F1E, 0xFF191B1C, 0xFF191B1C, 0xFF1A24B3, 0xFF1F2BD6,
+    0xFF1A24B3, 0xFF50565A, 0xFF191B1C, 0xFF9E3F1E,
+};
+
+// Quiet Light (quietlight-color-theme.json)
+private u32[THEME_SLOTS] theme_table_18 = {
     0xFFF5F5F5, 0xFF333333, 0xFF5B706D, 0xFFDC6997, 0xFFD4F6E4, 0xFF4B4954,
     0xFFD9D0C9, 0x99D8C9ED, 0xFFCE944E, 0x66646464, 0xFF975670, 0xFFFFFFFF,
     0xFFF2F2F2, 0xFFF3F3F3, 0xFFE7E7E7, 0xFFE7E7E7, 0xFFF3F3F3, 0x33616161,
@@ -437,7 +458,7 @@ private u32[THEME_SLOTS] theme_table_17 = {
 };
 
 // Red (Red-color-theme.json)
-private u32[THEME_SLOTS] theme_table_18 = {
+private u32[THEME_SLOTS] theme_table_19 = {
     0xFF000039, 0xFFF8F8F8, 0x887777FF, 0x88BBBBFF, 0xFF000061, 0xFF000097,
     0xFF000075, 0x55005CEA, 0xFFAAD0FF, 0x66797979, 0xFF000070, 0xFFFFFFFF,
     0xFF000033, 0xFF000033, 0x336666FF, 0x336666FF, 0xFF000030, 0x33CCCCCC,
@@ -454,7 +475,7 @@ private u32[THEME_SLOTS] theme_table_18 = {
 };
 
 // Solarized Dark (solarized-dark-color-theme.json)
-private u32[THEME_SLOTS] theme_table_19 = {
+private u32[THEME_SLOTS] theme_table_20 = {
     0xFF362B00, 0xFF969483, 0xFF858585, 0xFF949494, 0xFF423607, 0xFF0201D3,
     0xFF424627, 0x55005CEA, 0xFFCE944E, 0x66797979, 0xFF2B2100, 0xFFA1A193,
     0xFF2B2100, 0xFF524000, 0xFF2B2100, 0xFF2B2100, 0xFF2B2100, 0x33CCCCCC,
@@ -471,7 +492,7 @@ private u32[THEME_SLOTS] theme_table_19 = {
 };
 
 // Solarized Light (solarized-light-color-theme.json)
-private u32[THEME_SLOTS] theme_table_20 = {
+private u32[THEME_SLOTS] theme_table_21 = {
     0xFFE3F6FD, 0xFF837B65, 0xFF937823, 0xFF837956, 0xFFD5E8EE, 0xFF837B65,
     0xFFD5E8EE, 0x55005CEA, 0xFFCE944E, 0x66646464, 0xFFD5E8EE, 0xFF756E58,
     0xFFD5E8EE, 0xFFC2D2D9, 0xFFC1D6DD, 0xFFC1D6DD, 0xFFD5E8EE, 0x33616161,
@@ -488,7 +509,7 @@ private u32[THEME_SLOTS] theme_table_20 = {
 };
 
 // Tokyo Night (tokyo_night.json)
-private u32[THEME_SLOTS] theme_table_21 = {
+private u32[THEME_SLOTS] theme_table_22 = {
     0xFF261B1A, 0xFFD6B1A9, 0xFF543B36, 0xFF997C78, 0xFF2E201E, 0xFFF5CAC0,
     0x4D7E5C51, 0x66A1593D, 0xFFD0B0AC, 0x15C48B86, 0xFF1E1616, 0xFF997C78,
     0xFF1E1616, 0xFF1E1616, 0xFF141010, 0xFF141010, 0xFF1E1616, 0xFF141010,
@@ -505,7 +526,7 @@ private u32[THEME_SLOTS] theme_table_21 = {
 };
 
 // Tokyo Night Light (tokyo_night_light.json)
-private u32[THEME_SLOTS] theme_table_22 = {
+private u32[THEME_SLOTS] theme_table_23 = {
     0xFFEDE7E6, 0xFF593B34, 0xFFABA09D, 0xFF4D3C36, 0xFFE3DEDC, 0xFF4D3C36,
     0x40BFB0AC, 0x20919C2D, 0xFF35231F, 0x25969290, 0xFFDFD8D6, 0xFF4D3C36,
     0xFFDFD8D6, 0xFFDFD8D6, 0xFFC7C2C1, 0xFFC7C2C1, 0xFFDFD8D6, 0xFFC7C2C1,
@@ -522,7 +543,7 @@ private u32[THEME_SLOTS] theme_table_22 = {
 };
 
 // Tomorrow Night Blue (tomorrow-night-blue-color-theme.json)
-private u32[THEME_SLOTS] theme_table_23 = {
+private u32[THEME_SLOTS] theme_table_24 = {
     0xFF512400, 0xFFFFFFFF, 0xFF858585, 0xFF949494, 0xFF6E3400, 0xFFFFFFFF,
     0xFF8E3F00, 0x55005CEA, 0xFFCE944E, 0x66797979, 0xFF261100, 0xFFFFFFFF,
     0xFF401C00, 0xFF331700, 0xFF7D4F40, 0xFF7D4F40, 0xFF401C00, 0x33CCCCCC,
@@ -566,6 +587,7 @@ private u32* theme_table(i32 t) {
     if t == 21 { return &theme_table_21[0]; }
     if t == 22 { return &theme_table_22[0]; }
     if t == 23 { return &theme_table_23[0]; }
+    if t == 24 { return &theme_table_24[0]; }
     return &theme_table_0[0];
 }
 
@@ -649,7 +671,7 @@ private void theme_store() {
     C_MDLIST = theme_pal[75];
 }
 
-const u32 T_BRAND = 0xFF1A5AFF;          // #FF5A1A the project mark's orange
+const u32 T_BRAND = 0xFF1F2BD6;          // #D62B1F the red of the project mark's dot
 
 // the embedded .mc icon's pseudo-codepoint (see lib/icon_mc.mc and
 // the glyph cache); outside Unicode so text never produces it
@@ -660,10 +682,11 @@ const u32 ICON_EDMC = 0xF0001;
 
 // File-type icon + color, mirroring the reference icon theme's
 // mapping (seti glyphs at U+E0xx from assets/seti.ttf); .mc gets
-// the project mark in its brand orange.
+// the project lettering in the theme's keyword color, so it sits
+// with the code in any theme.
 u32 theme_file_icon(str name, u32* col) {
     if str_ends_with(name, ".mc") {
-        *col = T_BRAND;
+        *col = C_DECL;
         return ICON_MC;
     }
     if str_ends_with(name, ".md") {

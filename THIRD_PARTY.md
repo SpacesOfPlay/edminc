@@ -42,7 +42,8 @@ and its rule lines are mixed from the theme's background and text. A
 color a theme leaves out takes the default microsoft/vscode registers
 for it. All are MIT licensed. The tables are adapted from the
 original themes and hold fewer colors than they do. edminc is not
-affiliated with or endorsed by their authors.
+affiliated with or endorsed by their authors. The Paper theme is not
+in this list: it is edminc's own.
 
 - Dark+, Dark Modern, Light+, Light Modern, Abyss, Kimbie Dark,
   Monokai, Monokai Dimmed, Quiet Light, Red, Solarized Dark, Solarized

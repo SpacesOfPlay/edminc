@@ -742,7 +742,7 @@ The user's settings are one global file, `~/.edminc/settings.json`
 It is JSON with comments and trailing commas (`json_parse_lenient`),
 and its keys have the reference editor's names:
 
-- `workbench.colorTheme`: one of the 24 built-in themes by name, "Dark
+- `workbench.colorTheme`: one of the 25 built-in themes by name, "Dark
   Modern" by default. The names are in lib/theme.mc and the settings template.
 - `workbench.colorCustomizations`: any color by its slot name, over the
   theme, as `#RRGGBB` or `#RRGGBBAA`.

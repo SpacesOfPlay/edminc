@@ -1088,9 +1088,9 @@ private LRESULT ed_wndproc_msg(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
     return 0;
 }
 
-// Class icon from the embedded app logo (lib/icon_edmc.mc): the blue
-// "ed"/"mc" box, straight RGBA box-downsampled to the icon and
-// premultiplied. Full-bleed, as the favicon is.
+// Class icon from the embedded app logo (lib/icon_edmc.mc): "ed." on
+// paper, straight RGBA box-downsampled to the icon and premultiplied.
+// Full-bleed: the logo fills its square.
 private void* win_make_icon(i32 size) {
     u8* px = alloc<u8>(size * size * 4);
     memset(px, 0, size * size * 4);
