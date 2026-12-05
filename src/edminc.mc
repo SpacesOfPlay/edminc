@@ -91,7 +91,7 @@ import play;
 // The released version. Cutting a release checks this against the tag
 // (.github/workflows/release.yml), and the installer reads it back out
 // of `edmc --version` to tell an up-to-date copy from a stale one.
-const str EDMINC_VERSION = "0.1.0";
+const str EDMINC_VERSION = "0.1.1";
 
 i32 main() {
     // Answered before the platform starts, so it costs no window and no
