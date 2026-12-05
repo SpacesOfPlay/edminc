@@ -689,20 +689,101 @@ void x11_wake_drain() {
 // --- child process (the LSP server) ----------------------------------
 // fork + execvp with both stdio ends piped, the same POSIX shape the
 // macOS surface uses. Only async-signal-safe calls between fork and
-// exec. The names are aliased so they do not collide with the
-// builtins of the same name.
+// exec. The libc names are aliased so they do not collide with the
+// builtins of the same name; the UI thread's spawns (the terminal,
+// xdg-open, the restart, the detach) use them.
 
 private extern "libc.so.6" {
-    i32 mc_pipe(i32* fds) from "pipe";
     i32 mc_fork() from "fork";
     i32 mc_dup2(i32 a, i32 b) from "dup2";
     i32 mc_execvp(u8* file, u8** argv) from "execvp";
     i32 mc_close(i32 fd) from "close";
-    i64 mc_read(i32 fd, void* buf, i64 n) from "read";
-    i64 mc_write(i32 fd, void* buf, i64 n) from "write";
     i32 mc_kill(i32 pid, i32 sig) from "kill";
     i32 mc_waitpid(i32 pid, i32* st, i32 opts) from "waitpid";
     void mc_exit(i32 code) from "_exit";
+}
+
+// Worker threads call plat_run_capture and read and write the language
+// server's and the terminal's pipes. A thread_create thread on Linux
+// has no libc thread state, and the compiler refuses an entry that
+// calls a C library, so these paths use system calls and the runtime's
+// read, write and close. A child whose exec fails kills itself, since
+// libc's _exit is out of reach for the same reason.
+private const i32 SC_SIGKILL = 9;
+private const i64 SC_IO_MAX = 0x40000000;   // the builtins take an i32 count
+private const i32 SC_PATH_CAP = 4096;
+
+private i64 sc_read(i32 fd, u8* p, i64 cap) {
+    if cap > SC_IO_MAX { cap = SC_IO_MAX; }
+    return cast(i64, read(cast(i64, fd), p, cast(i32, cap)));
+}
+
+private i64 sc_write(i32 fd, u8* p, i64 n) {
+    if n > SC_IO_MAX { n = SC_IO_MAX; }
+    return cast(i64, write(cast(i64, fd), p, cast(i32, n)));
+}
+
+private void sc_close(i32 fd) {
+    close(cast(i64, fd));
+}
+
+// dup3 refuses oldfd == newfd, where dup2 returns it unchanged
+private void sc_dup2(i32 oldfd, i32 newfd) {
+    if oldfd != newfd { ignore sys_dup3(oldfd, newfd, 0); }
+}
+
+// The value of `name` in the environment block, or null.
+private u8* sc_env(u8** envp, u8* name, i32 nlen) {
+    i32 i = 0;
+    while envp[i] != null {
+        u8* e = envp[i];
+        bool match = true;
+        for i32 k = 0; k < nlen; k++ {
+            if e[k] != name[k] { match = false; break; }
+        }
+        if match && e[nlen] == '=' { return e + nlen + 1; }
+        i++;
+    }
+    return null;
+}
+
+// execvp: a name with a '/' runs as given, any other is looked up on
+// PATH. Returns only on failure. Allocation-free, for the forked child.
+private void sc_execvp(u8* file, u8** argv) {
+    u8** envp = env_block();
+    i32 flen = str_from_cstr(file).len;
+    bool has_sep = false;
+    for i32 i = 0; i < flen; i++ {
+        if file[i] == '/' { has_sep = true; }
+    }
+    u8* path = null;
+    if !has_sep { path = sc_env(envp, "PATH", 4); }
+    if path == null {
+        ignore sys_execve(file, argv, envp);
+        return;
+    }
+    noinit u8[SC_PATH_CAP] buf;
+    i32 i = 0;
+    while true {
+        i32 n = 0;
+        while path[i] != 0 && path[i] != ':' {
+            if n < SC_PATH_CAP - flen - 2 { buf[n] = path[i]; n++; }
+            i++;
+        }
+        // an empty element is the working directory: the name goes in bare
+        if n > 0 && buf[n - 1] != '/' { buf[n] = '/'; n++; }
+        for i32 k = 0; k < flen; k++ { buf[n] = file[k]; n++; }
+        buf[n] = 0;
+        ignore sys_execve(&buf[0], argv, envp);
+        if path[i] == 0 { return; }
+        i++;
+    }
+}
+
+// The forked child's end after a failed exec. The parent sees a
+// SIGKILL death.
+private void sc_child_fail() {
+    ignore sys_kill(sys_getpid(), SC_SIGKILL);
 }
 
 // a slot is free when its pid is 0
@@ -714,13 +795,13 @@ bool plat_child_spawn(i32 k, str* argv, i32 argc) {
     if k < 0 || k >= PLAT_CHILDREN || child_pid[k] > 0 { return false; }
     noinit i32[2] pin;
     noinit i32[2] pout;
-    if mc_pipe(&pin[0]) != 0 { return false; }
-    if mc_pipe(&pout[0]) != 0 {
-        ignore mc_close(pin[0]);
-        ignore mc_close(pin[1]);
+    if sys_pipe2(&pin[0], 0) != 0 { return false; }
+    if sys_pipe2(&pout[0], 0) != 0 {
+        sc_close(pin[0]);
+        sc_close(pin[1]);
         return false;
     }
-    // NUL-terminated argv copies for execvp
+    // NUL-terminated argv copies for exec
     u8** av = alloc<u8*>(argc + 1);
     for i32 i = 0; i < argc; i++ {
         u8* a = alloc<u8>(argv[i].len + 1);
@@ -729,26 +810,26 @@ bool plat_child_spawn(i32 k, str* argv, i32 argc) {
         av[i] = a;
     }
     av[argc] = null;
-    i32 pid = mc_fork();
+    i32 pid = sys_fork();
     if pid == 0 {
-        ignore mc_dup2(pin[0], 0);
-        ignore mc_dup2(pout[1], 1);
+        sc_dup2(pin[0], 0);
+        sc_dup2(pout[1], 1);
         // Everything else goes, not just this pipe: a fork inherits
         // every descriptor, so the other spawn's pipe would be held
         // open by this child and its reader would never see end of
         // file. That froze the editor on Windows, where the same
         // hazard is handle inheritance.
-        for i32 fd = 3; fd < 256; fd++ { ignore mc_close(fd); }
-        ignore mc_execvp(av[0], av);
-        mc_exit(127);
+        for i32 fd = 3; fd < 256; fd++ { sc_close(fd); }
+        sc_execvp(av[0], av);
+        sc_child_fail();
     }
-    ignore mc_close(pin[0]);
-    ignore mc_close(pout[1]);
+    sc_close(pin[0]);
+    sc_close(pout[1]);
     for i32 i = 0; i < argc; i++ { free(av[i]); }
     free(av);
     if pid < 0 {
-        ignore mc_close(pin[1]);
-        ignore mc_close(pout[0]);
+        sc_close(pin[1]);
+        sc_close(pout[0]);
         return false;
     }
     child_pid[k] = pid;
@@ -764,7 +845,7 @@ u8* plat_run_capture(str* argv, i32 argc, i64* out_len, i32* out_code) {
     *out_len = 0;
     *out_code = -1;
     noinit i32[2] pout;
-    if mc_pipe(&pout[0]) != 0 { return null; }
+    if sys_pipe2(&pout[0], 0) != 0 { return null; }
     u8** av = alloc<u8*>(argc + 1);
     for i32 i = 0; i < argc; i++ {
         u8* a = alloc<u8>(argv[i].len + 1);
@@ -773,24 +854,24 @@ u8* plat_run_capture(str* argv, i32 argc, i64* out_len, i32* out_code) {
         av[i] = a;
     }
     av[argc] = null;
-    i32 pid = mc_fork();
+    i32 pid = sys_fork();
     if pid == 0 {
-        ignore mc_dup2(pout[1], 1);
+        sc_dup2(pout[1], 1);
         // stderr rides the same pipe, as on Windows and macOS: the build
         // panel sees the compiler's diagnostics, and git's "fatal" for a
         // path HEAD lacks stays in the discarded capture
-        ignore mc_dup2(pout[1], 2);
+        sc_dup2(pout[1], 2);
         // see plat_child_spawn: every inherited descriptor goes, or a
         // pipe belonging to another spawn stays open in this child
-        for i32 fd = 3; fd < 256; fd++ { ignore mc_close(fd); }
-        ignore mc_execvp(av[0], av);
-        mc_exit(127);
+        for i32 fd = 3; fd < 256; fd++ { sc_close(fd); }
+        sc_execvp(av[0], av);
+        sc_child_fail();
     }
-    ignore mc_close(pout[1]);
+    sc_close(pout[1]);
     for i32 i = 0; i < argc; i++ { free(av[i]); }
     free(av);
     if pid < 0 {
-        ignore mc_close(pout[0]);
+        sc_close(pout[0]);
         return null;
     }
     i64 cap = 65536;
@@ -805,15 +886,18 @@ u8* plat_run_capture(str* argv, i32 argc, i64* out_len, i32* out_code) {
             buf = nb;
             cap = ncap;
         }
-        i64 got = mc_read(pout[0], buf + n, cap - n);
+        i64 got = sc_read(pout[0], buf + n, cap - n);
         if got <= 0 { break; }
         n += got;
     }
-    ignore mc_close(pout[0]);
+    sc_close(pout[0]);
     i32 st = 0;
-    ignore mc_waitpid(pid, &st, 0);
-    // the low byte holds the signal, the next one the exit status
+    ignore sys_wait4(pid, &st, 0, null);
+    // the low 7 bits hold the signal, the next byte the exit status;
+    // a signal death reports 128 + the signal, as a shell does
+    i32 sig = st & 0x7F;
     *out_code = (st >> 8) & 0xFF;
+    if sig != 0 { *out_code = 128 + sig; }
     *out_len = n;
     return buf;
 }
@@ -822,7 +906,7 @@ i64 plat_child_write(i32 k, u8* p, i64 n) {
     if k < 0 || k >= PLAT_CHILDREN || child_pid[k] <= 0 { return -1; }
     i64 done = 0;
     while done < n {
-        i64 w = mc_write(child_in[k], p + done, n - done);
+        i64 w = sc_write(child_in[k], p + done, n - done);
         if w <= 0 { return done; }
         done += w;
     }
@@ -831,16 +915,16 @@ i64 plat_child_write(i32 k, u8* p, i64 n) {
 
 i64 plat_child_read(i32 k, u8* p, i64 cap) {
     if k < 0 || k >= PLAT_CHILDREN || child_pid[k] <= 0 { return -1; }
-    return mc_read(child_out[k], p, cap);
+    return sc_read(child_out[k], p, cap);
 }
 
 void plat_child_kill(i32 k) {
     if k < 0 || k >= PLAT_CHILDREN || child_pid[k] <= 0 { return; }
-    ignore mc_close(child_in[k]);
-    ignore mc_close(child_out[k]);
-    ignore mc_kill(child_pid[k], 15);   // SIGTERM
+    sc_close(child_in[k]);
+    sc_close(child_out[k]);
+    ignore sys_kill(child_pid[k], 15);   // SIGTERM
     i32 st = 0;
-    ignore mc_waitpid(child_pid[k], &st, 0);
+    ignore sys_wait4(child_pid[k], &st, 0, null);
     child_pid[k] = 0;
     child_in[k] = -1;
     child_out[k] = -1;
@@ -1011,7 +1095,7 @@ private bool lt_valid(i32 h) {
 i64 plat_term_read(i32 h, u8* buf, i64 cap) {
     if !lt_valid(h) || g_lterm[h].master < 0 { return -1; }
     // EIO once the slave has closed: the end of file the reader ends on
-    i64 n = mc_read(g_lterm[h].master, buf, cap);
+    i64 n = sc_read(g_lterm[h].master, buf, cap);
     if n < 0 { return 0; }
     return n;
 }
@@ -1020,7 +1104,7 @@ i64 plat_term_write(i32 h, u8* p, i64 n) {
     if !lt_valid(h) || g_lterm[h].master < 0 { return -1; }
     i64 done = 0;
     while done < n {
-        i64 w = mc_write(g_lterm[h].master, p + done, n - done);
+        i64 w = sc_write(g_lterm[h].master, p + done, n - done);
         if w <= 0 { return done; }
         done += w;
     }
