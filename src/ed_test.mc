@@ -805,7 +805,7 @@ f32 font_draw_text(str s, f32 x, f32 y, u32 c) {
 f32 font_draw_ui_text(str s, f32 x, f32 y, f32 max_x, u32 c) {
     return x;
 }
-i32 font_ui_h = 18;   // the notice box is laid out from it
+private const i32 TT_UI_H = 18;   // the notice box is laid out from font_ui_h
 i32 font_ui_text_w(str s) {
     return 0;
 }
@@ -5033,6 +5033,7 @@ i32 main() {
     settings_set_path(TT_SETTINGS);
     ignore file_remove(TT_SETTINGS);
     ignore file_remove("build/recent");
+    font_ui_h = TT_UI_H;   // font_use is a stub here and sets no metrics
     app_init("", DPI_BASE);
     // the caption follows the reference at this dpi: a 30 px bar and
     // 46 px per window button (css px; DPI_BASE here, so 1:1)
