@@ -32,25 +32,29 @@ jobs:
           echo "$HOME/.minc" >> "$GITHUB_PATH"
 
       # the color emoji font is large and not committed; build.mc fetches
-      # it once and caches it under build/. Keep that across runs.
+      # it once and caches it under build/. Keep that across runs. The key
+      # names the noto-emoji tag in build.mc's EMOJI_FONT_URL; change the
+      # two together.
       - name: cache color emoji font
         uses: actions/cache@v4
         with:
           path: build/NotoColorEmoji.ttf
-          key: noto-color-emoji-v1
+          key: noto-color-emoji-v2026-09-24-unicode18_0
 
       - name: build the browser bundle
         run: |
           export MINC_LSP_WASM="$HOME/.minc/minc-lsp.wasm"
           minc wasm --no-serve
 
-      # the editor's language server ships with the page; fail loudly if
-      # the install did not carry it rather than deploy without one
+      # the editor's language server and the color emoji font ship with
+      # the page; fail loudly if either is missing rather than deploy
+      # without it (a local build treats the font as best effort)
       - name: check the bundle
         run: |
           test -f build/web/edminc.wasm
           test -f build/web/index.html
           test -f build/web/minc_lsp_web.wasm
+          test -f build/web/fs/assets/NotoColorEmoji.ttf
 
       - uses: actions/upload-pages-artifact@v3
         with:

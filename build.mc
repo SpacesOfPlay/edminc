@@ -416,6 +416,11 @@ private void stage_lsp() {
 // browser build; absent, emoji show as tofu. Fetch it once on the first
 // wasm build, cache it under build/, and copy it into assets/. Best
 // effort: a build with no font and no network still succeeds.
+//
+// The URL names a noto-emoji release tag, not a branch, so the bytes do
+// not change under the CI cache key in .github/workflows/pages.yml.
+// Change the two together.
+private const str EMOJI_FONT_URL = "https://github.com/googlefonts/noto-emoji/raw/v2026-09-24-unicode18_0/2D/fonts/NotoColorEmoji.ttf";
 
 private bool emoji_stage_from_cache() {
     FileData fd = file_read("build/NotoColorEmoji.ttf");
@@ -443,7 +448,7 @@ private void ensure_emoji_font() {
     proc_arg(&c, "-fsSL");
     proc_arg(&c, "-o");
     proc_arg(&c, "build/NotoColorEmoji.ttf");
-    proc_arg(&c, "https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf");
+    proc_arg(&c, EMOJI_FONT_URL);
     if run_cmd(&c) != 0 || !emoji_stage_from_cache() {
         print("could not fetch the color emoji font; emoji show as tofu (THIRD_PARTY.md)\n");
         return;
